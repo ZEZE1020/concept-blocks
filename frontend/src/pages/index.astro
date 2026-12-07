@@ -1,0 +1,72 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const lessons = await getCollection("lessons");
+---
+
+<BaseLayout
+  title="Make ideas click"
+  description="An offline-first programming tutor that connects coding ideas, projects, and bug clues."
+  activeNav="home"
+>
+  <main class="site-main">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">A little curiosity goes a long way</p>
+        <h1>Make ideas click.</h1>
+        <p>Discover how code concepts connect. Try a challenge, build a mini-project, and turn bugs into clues.</p>
+        <div class="hero-actions">
+          <a class="button button-gold" href="/challenges/">Start a challenge <span aria-hidden="true">→</span></a>
+          <a class="button button-quiet" href="/explore/">Explore the map</a>
+        </div>
+      </div>
+      <div class="hero-mascot">
+        <img src="/icons/scribby.png" alt="Scribby, your coding guide" width="100" height="100" />
+        <div>
+          <span class="mascot-label">Scribby says</span>
+          <p>Every bug is a clue. Let’s find the idea hiding underneath!</p>
+        </div>
+      </div>
+      <span class="hero-decoration" aria-hidden="true">✦</span>
+    </section>
+
+    <section class="stats-grid" aria-label="Learning snapshot">
+      <article class="stat-card"><img src="/icons/brain.png" alt="" /><div><strong id="mastery-count">—</strong><span>ideas mastered</span></div></article>
+      <article class="stat-card"><img src="/icons/map.png" alt="" /><div><strong id="next-count">—</strong><span>new learning trails</span></div></article>
+      <article class="stat-card"><img src="/icons/trophy.png" alt="" /><div><strong id="challenge-count">—</strong><span>missions completed</span></div></article>
+    </section>
+
+    <section class="home-grid">
+      <article class="panel coach-panel">
+        <div class="section-title"><img src="/icons/sparkling.png" alt="" /><div><p class="eyebrow">Your next move</p><h2>Scribby’s idea trail</h2></div></div>
+        <div id="coach-surface" aria-live="polite"><p class="muted">Finding a good next step…</p></div>
+      </article>
+      <article class="panel continue-panel">
+        <div class="section-title"><img src="/icons/target.png" alt="" /><div><p class="eyebrow">Your tiny mission</p><h2>Pick up where you left off</h2></div></div>
+        <p>Choose an idea block to see its learning trail, the projects that use it, and the bug clues connected to it.</p>
+        <a class="text-action" href="/explore/">Open the idea map <span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+
+    <section class="lesson-shelf">
+      <div class="section-heading">
+        <div><p class="eyebrow">Little lessons, big connections</p><h2>Explore an idea</h2></div>
+        <a class="text-action" href="/explore/">See the whole map →</a>
+      </div>
+      <div class="lesson-grid">
+        {lessons.map((lesson) => (
+          <a class="lesson-card" href={`/lessons/${lesson.id}/`}>
+            <span class="lesson-card-icon" aria-hidden="true">✦</span>
+            <span class="card-tag">{lesson.data.ageBand}</span>
+            <strong>{lesson.data.title}</strong>
+            <span>{lesson.data.summary}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </main>
+  <script>
+    import "../scripts/home-page.js";
+  </script>
+</BaseLayout>

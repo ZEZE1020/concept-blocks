@@ -1,0 +1,18 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Challenge cards"
+  description="Try short, offline coding missions powered by the ConceptBlocks learning graph."
+  activeNav="challenges"
+>
+  <main class="site-main">
+    <div class="page-heading"><div><p class="eyebrow">Small puzzles, big progress</p><h1>Challenge cards</h1><p>Pick a quick mission. Your local graph powers each idea trail and hint.</p></div><img class="heading-art" src="/icons/trophy.png" alt="" /></div>
+    <div class="challenge-grid" id="challenge-grid" aria-label="Available coding challenges"></div>
+    <div class="challenge-surface panel" id="challenge-surface" aria-live="polite"><p class="muted">Choose a challenge card to begin.</p></div>
+  </main>
+  <script>
+    import "../scripts/challenges-page.js";
+  </script>
+</BaseLayout>

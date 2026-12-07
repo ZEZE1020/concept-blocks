@@ -1,0 +1,42 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const lessons = await getCollection("lessons");
+  return lessons.map((lesson) => ({ params: { slug: lesson.id }, props: { lesson } }));
+}
+
+const { lesson } = Astro.props;
+const { Content } = await render(lesson);
+---
+
+<BaseLayout
+  title={lesson.data.title}
+  description={lesson.data.summary}
+  activeNav="explore"
+>
+  <main class="site-main lesson-page">
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/explore/">Explore</a><span aria-hidden="true">/</span><span>{lesson.data.title}</span></nav>
+    <header class="lesson-hero panel">
+      <img src="/icons/scribby.png" alt="" width="80" height="80" />
+      <div><p class="eyebrow">Idea card · ages {lesson.data.ageBand}</p><h1>{lesson.data.title}</h1><p>{lesson.data.summary}</p></div>
+    </header>
+    <div class="lesson-columns">
+      <article class="panel lesson-content">
+        <div class="lesson-analogy"><span aria-hidden="true">✦</span><p>{lesson.data.analogy}</p></div>
+        <div class="lesson-copy"><Content /></div>
+        <h2>Try these steps</h2>
+        <ol class="lesson-steps">{lesson.data.steps.map((step) => <li>{step}</li>)}</ol>
+        <div class="lesson-practice"><strong>Think about it</strong><p>{lesson.data.practicePrompt}</p></div>
+      </article>
+      <aside class="panel lesson-aside">
+        <p class="eyebrow">Your next move</p>
+        <h2>Connect this idea</h2>
+        <p>See which other concepts come before it and where it appears in projects.</p>
+        <a class="button button-primary" href={`/explore/?concept=${lesson.data.conceptId}`}>Find it on the map →</a>
+        <a class="text-action" href="/bug-lab/">Visit the bug lab</a>
+      </aside>
+    </div>
+  </main>
+</BaseLayout>

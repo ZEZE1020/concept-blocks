@@ -1,0 +1,310 @@
+.site-main {
+  max-width: 1380px;
+  min-height: calc(100vh - 130px);
+  margin: auto;
+  padding: 1.35rem clamp(1rem, 3vw, 2.5rem) 2.4rem;
+}
+
+.hero {
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 310px);
+  min-height: 285px;
+}
+
+.hero-mascot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  max-width: 310px;
+  padding: 1rem;
+  border: 1px solid #ffffff3b;
+  border-radius: 20px;
+  background: #ffffff17;
+  box-shadow: 0 12px 30px #071c2b30;
+  transform: rotate(2deg);
+}
+
+.hero-mascot img {
+  flex: 0 0 auto;
+  width: 82px;
+  height: 82px;
+  border-radius: 18px;
+  background: white;
+  object-fit: contain;
+}
+
+.hero-mascot p {
+  margin: .25rem 0 0;
+  color: #e4f2f3;
+  font-size: .83rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.mascot-label {
+  color: var(--gold);
+  font-size: .7rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2rem 0 .8rem;
+}
+
+.section-heading h2 {
+  margin: .15rem 0 0;
+  font-size: 1.35rem;
+  letter-spacing: -.035em;
+}
+
+.lesson-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.lesson-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  min-height: 145px;
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #fff;
+  color: var(--navy);
+  text-decoration: none;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+.lesson-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--teal);
+  box-shadow: var(--shadow-card);
+}
+
+.lesson-card .card-tag {
+  position: static;
+  justify-self: start;
+  order: 2;
+  margin-top: .2rem;
+}
+
+.lesson-card strong {
+  padding-right: 3rem;
+  font-size: .93rem;
+}
+
+.lesson-card > span:last-child {
+  color: var(--ink-muted);
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+.lesson-card-icon {
+  position: absolute;
+  top: .7rem;
+  right: .8rem;
+  color: var(--teal-deep);
+  font-size: 1.2rem;
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .2rem 0 .9rem;
+  color: var(--ink-muted);
+  font-size: .78rem;
+}
+
+.breadcrumbs a {
+  color: var(--teal-deep);
+  font-weight: 800;
+}
+
+.lesson-hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.2rem clamp(1rem, 3vw, 2rem);
+  background: linear-gradient(110deg, #fff 20%, #edf9f7 100%);
+}
+
+.lesson-hero img {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 76px;
+  padding: .25rem;
+  border-radius: 18px;
+  background: white;
+  object-fit: contain;
+}
+
+.lesson-hero h1 {
+  margin: .1rem 0 .35rem;
+  font-size: clamp(1.7rem, 4vw, 2.7rem);
+  letter-spacing: -.05em;
+}
+
+.lesson-hero p:last-child {
+  margin: 0;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.lesson-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: start;
+  gap: .85rem;
+  margin-top: .85rem;
+}
+
+.lesson-content,
+.lesson-aside {
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.lesson-content h2,
+.lesson-aside h2 {
+  margin: 1.1rem 0 .55rem;
+  font-size: 1.1rem;
+}
+
+.lesson-analogy {
+  display: flex;
+  gap: .6rem;
+  padding: .85rem;
+  border-left: 4px solid var(--gold);
+  border-radius: 10px;
+  background: var(--wash-gold);
+  color: #5b4b10;
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.lesson-analogy span {
+  color: #a68200;
+}
+
+.lesson-analogy p {
+  margin: 0;
+}
+
+.lesson-copy {
+  color: var(--navy-soft);
+  line-height: 1.7;
+}
+
+.lesson-copy p {
+  margin: 1rem 0;
+}
+
+.lesson-steps {
+  display: grid;
+  gap: .5rem;
+  padding-left: 1.5rem;
+}
+
+.lesson-steps li {
+  padding: .3rem .2rem;
+  color: var(--navy-soft);
+  line-height: 1.5;
+}
+
+.lesson-steps li::marker {
+  color: var(--teal-deep);
+  font-weight: 900;
+}
+
+.lesson-practice {
+  margin-top: 1rem;
+  padding: .85rem;
+  border-radius: 12px;
+  background: var(--wash-teal);
+}
+
+.lesson-practice strong {
+  color: var(--teal-deep);
+}
+
+.lesson-practice p {
+  margin: .3rem 0 0;
+  line-height: 1.5;
+}
+
+.lesson-aside p:not(.eyebrow) {
+  color: var(--ink-muted);
+  font-size: .85rem;
+  line-height: 1.5;
+}
+
+.lesson-aside .button,
+.lesson-aside .text-action {
+  width: 100%;
+  margin-top: .55rem;
+  text-align: center;
+}
+
+.lesson-aside .text-action {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .lesson-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lesson-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .site-main {
+    padding-top: .8rem;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-mascot {
+    justify-self: center;
+    margin-top: .5rem;
+  }
+
+  .section-heading {
+    align-items: start;
+  }
+
+  .section-heading .text-action {
+    font-size: .75rem;
+  }
+
+  .lesson-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lesson-card {
+    min-height: 125px;
+  }
+
+  .lesson-hero {
+    align-items: flex-start;
+  }
+
+  .lesson-hero img {
+    width: 58px;
+    height: 58px;
+  }
+}

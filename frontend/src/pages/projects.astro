@@ -1,0 +1,18 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Mini-project studio"
+  description="Choose a playful programming project and check its graph-backed concept trail."
+  activeNav="projects"
+>
+  <main class="site-main">
+    <div class="page-heading"><div><p class="eyebrow">Build something fun</p><h1>Mini-project studio</h1><p>Every project is a small world made from connected programming ideas.</p></div><img class="heading-art" src="/icons/rocket.png" alt="" /></div>
+    <div class="project-grid" id="project-grid"></div>
+    <div class="panel readiness-panel" id="readiness-result" aria-live="polite"><p class="muted">Choose a mini-project to see its skill trail.</p></div>
+  </main>
+  <script>
+    import "../scripts/projects-page.js";
+  </script>
+</BaseLayout>

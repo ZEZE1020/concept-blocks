@@ -1,0 +1,29 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Explore the concept map"
+  description="Follow the links between coding ideas, projects, and common beginner mistakes."
+  activeNav="explore"
+>
+  <main class="site-main">
+    <div class="page-heading">
+      <div><p class="eyebrow">Connected ideas</p><h1>Explore the concept map</h1><p>Choose a block to see its prerequisites, projects, lessons, and bug clues.</p></div>
+      <label class="search-field"><span aria-hidden="true">⌕</span><input id="map-search" type="search" placeholder="Find an idea…" aria-label="Search map blocks" /></label>
+    </div>
+    <div class="filter-row" role="group" aria-label="Map relationships">
+      <button class="filter-button" data-layer="learning" aria-pressed="true"><img src="/icons/brain.png" alt="" /> Learning trail</button>
+      <button class="filter-button" data-layer="projects" aria-pressed="false"><img src="/icons/rocket.png" alt="" /> Projects</button>
+      <button class="filter-button" data-layer="bugs" aria-pressed="false"><img src="/icons/bug.png" alt="" /> Bug clues</button>
+      <button class="filter-button" data-layer="all" aria-pressed="false"><img src="/icons/map.png" alt="" /> All links</button>
+    </div>
+    <div class="map-layout">
+      <div class="map-frame"><svg id="graph" viewBox="0 0 1200 800" role="img" aria-label="Interactive programming concept map"></svg></div>
+      <aside class="panel detail-panel" id="concept-detail" aria-live="polite"><img src="/icons/puzzle.png" alt="" class="detail-illustration" /><h2>Choose a block</h2><p>Follow the links to see how coding ideas fit together.</p></aside>
+    </div>
+  </main>
+  <script>
+    import "../scripts/explore-page.js";
+  </script>
+</BaseLayout>

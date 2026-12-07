@@ -1,0 +1,25 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Bug detective lab"
+  description="Trace beginner programming mistakes to the ideas and hints that can help."
+  activeNav="bugs"
+>
+  <main class="site-main">
+    <div class="page-heading"><div><p class="eyebrow">Curious, not worried</p><h1>Bug detective lab</h1><p>Tell us what happened. We’ll trace the bug to a connected idea and offer a gentle hint.</p></div><img class="heading-art" src="/icons/bug.png" alt="" /></div>
+    <div class="bug-layout">
+      <form class="panel bug-form" id="bug-form">
+        <label for="mistake-select">Try a sample mystery</label><select id="mistake-select"></select>
+        <label for="scenario-input">Or describe the bug</label><input id="scenario-input" type="text" placeholder="My loop never stops…" />
+        <div class="sample-prompts"><button type="button" data-scenario="My loop never stops">Loop never stops</button><button type="button" data-scenario="My variable was used before setting it">Empty variable box</button><button type="button" data-scenario="The first list index is wrong">List index</button></div>
+        <button class="button button-primary" type="submit">Trace the clue <span aria-hidden="true">→</span></button>
+      </form>
+      <div class="panel diagnosis-panel" id="diagnosis-result" aria-live="polite"><img src="/icons/book.png" alt="" class="detail-illustration" /><h2>Detective board</h2><p>Choose a mystery to follow its trail.</p></div>
+    </div>
+  </main>
+  <script>
+    import "../scripts/bug-lab-page.js";
+  </script>
+</BaseLayout>

@@ -1,0 +1,33 @@
+---
+interface Props {
+  activeNav: string;
+}
+
+const { activeNav } = Astro.props;
+const links = [
+  { href: "/", id: "home", label: "Home" },
+  { href: "/explore/", id: "explore", label: "Explore" },
+  { href: "/projects/", id: "projects", label: "Projects" },
+  { href: "/challenges/", id: "challenges", label: "Challenges" },
+  { href: "/bug-lab/", id: "bugs", label: "Bug lab" }
+];
+---
+
+<header class="topbar">
+  <a class="brand" href="/" aria-label="ConceptBlocks home">
+    <img src="/icons/scribby.png" alt="" width="44" height="44" />
+    <span>Concept<span class="brand-accent">Blocks</span></span>
+  </a>
+  <nav class="primary-nav" aria-label="Main navigation">
+    {links.map((link) => (
+      <a
+        class="nav-link"
+        href={link.href}
+        aria-current={activeNav === link.id ? "page" : undefined}
+      >
+        {link.label}
+      </a>
+    ))}
+  </nav>
+  <span class="offline-badge"><span aria-hidden="true"></span> Offline · progress saved</span>
+</header>

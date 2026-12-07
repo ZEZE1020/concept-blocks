@@ -1,0 +1,32 @@
+---
+import AppFooter from "../components/AppFooter.astro";
+import AppHeader from "../components/AppHeader.astro";
+import "../styles/tokens.css";
+import "../styles/layout.css";
+import "../styles/components.css";
+import "../styles/site.css";
+
+interface Props {
+  title: string;
+  description: string;
+  activeNav: string;
+}
+
+const { title, description, activeNav } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102a43" />
+    <meta name="description" content={description} />
+    <title>{title} · ConceptBlocks</title>
+  </head>
+  <body>
+    <AppHeader activeNav={activeNav} />
+    <slot />
+    <AppFooter />
+  </body>
+</html>

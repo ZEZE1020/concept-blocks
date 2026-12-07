@@ -1,0 +1,93 @@
+:root {
+  color-scheme: light;
+  --teal: #03b0ac;
+  --teal-deep: #087c79;
+  --navy: #102a43;
+  --navy-soft: #244b64;
+  --gold: #fcd00b;
+  --coral: #c94f42;
+  --paper: #f3f7f8;
+  --surface: #fff;
+  --ink-muted: #5b7182;
+  --line: #d9e3e7;
+  --wash-teal: #e8f7f5;
+  --wash-gold: #fff8dc;
+  --wash-coral: #fff0ed;
+  --shadow-card: 0 12px 30px #102a430c;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  margin: 0;
+  color: var(--navy);
+  background:
+    radial-gradient(ellipse at 4% 12%, #ddf3ef 0, transparent 26rem),
+    var(--paper);
+}
+
+button, input, select { font: inherit; }
+button { color: inherit; }
+
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+img { display: block; max-width: 100%; }
+
+[hidden] { display: none !important; }
+
+.eyebrow {
+  margin: 0 0 .38rem;
+  color: var(--teal-deep);
+  font-size: .71rem;
+  font-weight: 900;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.muted { color: var(--ink-muted); }
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-height: 44px;
+  padding: .7rem .95rem;
+  border: 0;
+  border-radius: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+.button:hover { transform: translateY(-2px); }
+.button-primary { background: var(--navy); color: white; box-shadow: 0 4px 0 #071c2b; }
+.button-primary:hover { background: var(--navy-soft); }
+.button-gold { background: var(--gold); color: var(--navy); box-shadow: 0 4px 0 #d3a900; }
+.button-gold:hover { background: #ffda32; }
+.button-quiet { border: 1px solid #ffffff5c; background: #ffffff10; color: white; }
+.button-quiet:hover { background: #ffffff20; }
+
+.text-action {
+  padding: .45rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--teal-deep);
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.text-action:hover { text-decoration: underline; }
