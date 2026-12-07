@@ -17,7 +17,16 @@ const renderers = {
   CoachRecommendation: (props) => `<article class="coach-recommendation">
     ${icon(props.icon, "coach-icon")}<div><strong>${escapeHtml(props.title)}</strong><p>${escapeHtml(props.reason)}</p></div>
   </article>`,
-  CoachAction: (props) => `<button class="text-action" type="button" data-page="${escapeHtml(props.page)}">${escapeHtml(props.label)} →</button>`
+  CoachAction: (props) => {
+    if (props.page !== "map" && props.page !== "projects") {
+      throw new Error(`Unsupported coach destination: ${escapeHtml(props.page)}`);
+    }
+    const path = props.page === "map" ? "/explore/" : "/projects/";
+    const concept = props.page === "map" && typeof props.conceptId === "string"
+      ? `?concept=${encodeURIComponent(props.conceptId)}`
+      : "";
+    return `<a class="text-action" href="${path}${concept}">${escapeHtml(props.label)} →</a>`;
+  }
 };
 
 export function renderSurface(surface) {

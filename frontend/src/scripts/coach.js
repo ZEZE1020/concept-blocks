@@ -16,7 +16,14 @@ export async function loadCoach() {
             reason: concept.summary
           }
         },
-        {type: "CoachAction", props: {page: "map", label: `Explore ${concept.name}`}}
+        {
+          type: "CoachAction",
+          props: {
+            page: "map",
+            conceptId: concept.id,
+            label: `Explore ${concept.name}`
+          }
+        }
       ])
       : [{
         type: "CoachRecommendation",
