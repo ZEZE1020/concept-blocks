@@ -61,6 +61,31 @@ class GraphEngineTests(unittest.TestCase):
             {"variables", "data-types", "booleans", "conditionals"},
         )
 
+    def test_mistake_trace_connects_its_concept_to_projects_and_challenges(self) -> None:
+        result = graph_engine.diagnose_mistake("equals-vs-compare")
+
+        self.assertIn(
+            {
+                "id": "pet-mood-meter",
+                "title": "Pet Mood Meter",
+                "theme": "A playful pet that reacts to how it feels.",
+                "role": "core",
+                "concept_id": "conditionals",
+                "concept_name": "Conditionals (If/Else)",
+            },
+            result["connected_projects"],
+        )
+        self.assertIn(
+            {
+                "id": "pet-mood-decision",
+                "title": "The Pet Mood Decision",
+                "difficulty": "Trail starter",
+                "concept_id": "conditionals",
+                "concept_name": "Conditionals (If/Else)",
+            },
+            result["connected_challenges"],
+        )
+
     def test_answer_must_be_one_of_the_challenge_choices(self) -> None:
         with self.assertRaisesRegex(ValueError, "answer cards"):
             graph_engine.submit_challenge_answer(

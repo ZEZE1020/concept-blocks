@@ -3,7 +3,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-data/conceptblocks.rl
+data/*
+!data/conceptblocks.rl
 
 frontend/node_modules/
 frontend/dist/

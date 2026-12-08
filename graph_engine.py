@@ -193,6 +193,30 @@ def diagnose_mistake(mistake_id: str) -> dict[str, Any]:
             """,
             {"mistake_id": mistake_id},
         )
+        connected_projects = _rows(
+            connection,
+            """
+            MATCH (m:Mistake {id: $mistake_id})-[:STEMS_FROM]->(concept:Concept)
+                  <-[uses:USES_CONCEPT]-(project:Project)
+            RETURN DISTINCT project.id AS id, project.title AS title,
+                   project.theme AS theme, uses.role AS role,
+                   concept.id AS concept_id, concept.name AS concept_name
+            ORDER BY project.title
+            """,
+            {"mistake_id": mistake_id},
+        )
+        connected_challenges = _rows(
+            connection,
+            """
+            MATCH (m:Mistake {id: $mistake_id})-[:STEMS_FROM]->(concept:Concept)
+                  <-[:NEEDS_CONCEPT]-(challenge:Challenge)
+            RETURN DISTINCT challenge.id AS id, challenge.title AS title,
+                   challenge.difficulty AS difficulty,
+                   concept.id AS concept_id, concept.name AS concept_name
+            ORDER BY challenge.title
+            """,
+            {"mistake_id": mistake_id},
+        )
         concepts = _concepts(connection)
         prerequisites = _prerequisite_map(connection)
 
@@ -207,6 +231,8 @@ def diagnose_mistake(mistake_id: str) -> dict[str, Any]:
             concepts[concept_id] for concept_id in sorted(prerequisite_ids)
         ],
         "unlocks": [concepts[row["id"]] for row in unlocks],
+        "connected_projects": connected_projects,
+        "connected_challenges": connected_challenges,
         "kid_analogy": concepts[stem_ids[0]]["kid_analogy"],
         "hint": mistakes[0]["fix_hint"],
     }

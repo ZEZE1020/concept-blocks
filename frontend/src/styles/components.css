@@ -87,6 +87,12 @@
 .diagnosis-card p { margin: .25rem 0; color: var(--ink-muted); font-size: .82rem; line-height: 1.5; }
 .diagnosis-card.hint { border-left: 4px solid var(--teal); background: var(--wash-teal); }
 .diagnosis-card.clue { border-left: 4px solid var(--gold); }
+.graph-query { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .72rem !important; }
+.context-path-list { display: grid; gap: .4rem; margin-top: .4rem; }
+.context-path { display: grid; gap: .15rem; padding: .55rem .65rem; border: 1px solid #cce5e1; border-radius: 9px; background: #f7fcfb; color: var(--navy); text-decoration: none; }
+.context-path:hover { border-color: var(--teal-deep); background: var(--wash-teal); }
+.context-path strong { font-size: .8rem; }
+.context-path span { color: var(--ink-muted); font-size: .72rem; }
 .error-message { padding: .7rem; border-radius: 9px; background: var(--wash-coral); color: #842d22; font-size: .82rem; }
 
 @media (max-width: 760px) {
