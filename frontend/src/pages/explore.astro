@@ -14,12 +14,21 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     </div>
     <div class="filter-row" role="group" aria-label="Map relationships">
       <button class="filter-button" data-layer="learning" aria-pressed="true"><img src="/icons/brain.png" alt="" /> Learning trail</button>
-      <button class="filter-button" data-layer="projects" aria-pressed="false"><img src="/icons/rocket.png" alt="" /> Projects</button>
+      <button class="filter-button" data-layer="projects" aria-pressed="false"><img src="/icons/rocket.png" alt="" /> Projects & challenges</button>
       <button class="filter-button" data-layer="bugs" aria-pressed="false"><img src="/icons/bug.png" alt="" /> Bug clues</button>
       <button class="filter-button" data-layer="all" aria-pressed="false"><img src="/icons/map.png" alt="" /> All links</button>
     </div>
     <div class="map-layout">
-      <div class="map-frame"><svg id="graph" viewBox="0 0 1200 800" role="img" aria-label="Interactive programming concept map"></svg></div>
+      <div class="map-column">
+        <div class="map-controls" role="group" aria-label="Concept map zoom controls">
+          <button type="button" class="map-control" id="map-zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" class="map-control" id="map-zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" class="map-control map-reset" id="map-zoom-reset">Reset</button>
+          <output id="map-zoom-value" aria-live="polite">100%</output>
+          <span class="map-help">Scroll to zoom · drag empty space to pan</span>
+        </div>
+        <div class="map-frame"><svg id="graph" viewBox="0 0 1200 1000" role="img" aria-label="Interactive programming concept map"></svg></div>
+      </div>
       <aside class="panel detail-panel" id="concept-detail" aria-live="polite"><img src="/icons/puzzle.png" alt="" class="detail-illustration" /><h2>Choose a block</h2><p>Follow the links to see how coding ideas fit together.</p></aside>
     </div>
   </main>

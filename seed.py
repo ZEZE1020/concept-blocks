@@ -340,7 +340,10 @@ def seed_database() -> Path:
                 )
 
         connection.execute(
-            "MERGE (:Learner {kid_id: $kid_id})",
+            """
+            MERGE (learner:Learner {kid_id: $kid_id})
+            SET learner.display_name = "Sample learner"
+            """,
             {"kid_id": "kid_1"},
         )
 

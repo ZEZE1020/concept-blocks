@@ -6,10 +6,12 @@ interface Props {
 const { activeNav } = Astro.props;
 const links = [
   { href: "/", id: "home", label: "Home" },
-  { href: "/explore/", id: "explore", label: "Explore" },
-  { href: "/projects/", id: "projects", label: "Projects" },
+  { href: "/guide/", id: "guide", label: "Graph guide" },
   { href: "/challenges/", id: "challenges", label: "Challenges" },
-  { href: "/bug-lab/", id: "bugs", label: "Bug lab" }
+  { href: "/projects/", id: "projects", label: "Projects" },
+  { href: "/explore/", id: "explore", label: "Explore" },
+  { href: "/bug-lab/", id: "bugs", label: "Bug lab" },
+  { href: "/grown-ups/", id: "grown-ups", label: "For grown-ups" }
 ];
 ---
 
@@ -18,7 +20,18 @@ const links = [
     <img src="/icons/scribby.png" alt="" width="44" height="44" />
     <span>Concept<span class="brand-accent">Blocks</span></span>
   </a>
-  <nav class="primary-nav" aria-label="Main navigation">
+  <button
+    class="menu-toggle"
+    id="menu-toggle"
+    type="button"
+    aria-label="Open navigation menu"
+    aria-expanded="false"
+    aria-controls="primary-nav"
+  >
+    <span class="menu-toggle-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span class="menu-toggle-label">Menu</span>
+  </button>
+  <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
     {links.map((link) => (
       <a
         class="nav-link"
@@ -29,5 +42,13 @@ const links = [
       </a>
     ))}
   </nav>
-  <span class="offline-badge"><span aria-hidden="true"></span> Offline · progress saved</span>
+  <div class="header-tools">
+    <label class="learner-control">Learning as
+      <select id="learner-picker" aria-label="Active learner" disabled>
+        <option>Loading profiles…</option>
+      </select>
+    </label>
+    <span id="learner-picker-error" class="learner-picker-error" aria-live="polite"></span>
+    <a class="account-nav" href="/account/">Account</a>
+  </div>
 </header>

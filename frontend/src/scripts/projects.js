@@ -1,4 +1,4 @@
-import {api, escapeHtml, icon, showError} from "./api.js";
+import {api, escapeHtml, getActiveLearnerId, icon, showError} from "./api.js";
 import {iconForProject} from "./icons.js";
 
 let projects = [];
@@ -26,7 +26,8 @@ export async function selectProject(projectId) {
   const target = document.querySelector("#readiness-result");
   target.innerHTML = '<p class="loading-note">Following the project’s concept links…</p>';
   try {
-    const data = await api(`/api/readiness?kid_id=kid_1&project_id=${encodeURIComponent(projectId)}`);
+    const kidId = encodeURIComponent(getActiveLearnerId());
+    const data = await api(`/api/readiness?kid_id=${kidId}&project_id=${encodeURIComponent(projectId)}`);
     const percent = data.required.length
       ? Math.round((data.mastered.length / data.required.length) * 100)
       : 0;

@@ -1,4 +1,4 @@
-import {api, escapeHtml, icon, showError} from "./api.js";
+import {api, escapeHtml, getActiveLearnerId, icon, showError} from "./api.js";
 import {renderSurface} from "./ui-renderer.js";
 
 let challengeCards = [];
@@ -17,7 +17,8 @@ export async function initChallenges() {
 
 export async function refreshChallenges(challenges = null) {
   if (!challenges) {
-    const result = await api("/api/challenges");
+    const kidId = encodeURIComponent(getActiveLearnerId());
+    const result = await api(`/api/challenges?kid_id=${kidId}`);
     challenges = result.challenges;
   }
   challengeCards = challenges;
@@ -43,8 +44,13 @@ export async function openChallenge(challengeId) {
   const target = document.querySelector("#challenge-surface");
   target.innerHTML = '<p class="loading-note">Opening the mission card…</p>';
   try {
-    const surface = await api(`/api/challenge?challenge_id=${encodeURIComponent(challengeId)}`);
+    const kidId = encodeURIComponent(getActiveLearnerId());
+    const surface = await api(`/api/challenge?challenge_id=${encodeURIComponent(challengeId)}&kid_id=${kidId}`);
     target.innerHTML = renderSurface(surface);
+    if (document.documentElement.dataset.demoMode === "true") {
+      target.querySelectorAll("[data-answer-id]").forEach((button) => { button.disabled = true; });
+      target.insertAdjacentHTML("beforeend", '<p class="demo-readonly-note">You’re exploring the read-only demo. <a href="/account/">Sign in</a> to save challenge attempts.</p>');
+    }
     if (surface.challenge.completed) {
       target.insertAdjacentHTML("beforeend", '<div class="challenge-feedback good">This mission is already in your explorer log.</div>');
     }
@@ -61,7 +67,7 @@ async function submitAnswer(answerId) {
     const result = await api("/api/challenge-answer", {
       method: "POST",
       body: JSON.stringify({
-        kid_id: "kid_1",
+        kid_id: getActiveLearnerId(),
         challenge_id: selectedChallengeId,
         answer_id: answerId
       })
@@ -74,7 +80,8 @@ async function submitAnswer(answerId) {
     target.append(feedback);
     if (result.correct) {
       await refreshChallenges();
-      const surface = await api(`/api/challenge?challenge_id=${encodeURIComponent(selectedChallengeId)}`);
+      const kidId = encodeURIComponent(getActiveLearnerId());
+      const surface = await api(`/api/challenge?challenge_id=${encodeURIComponent(selectedChallengeId)}&kid_id=${kidId}`);
       target.innerHTML = renderSurface(surface);
       target.append(feedback);
     } else {

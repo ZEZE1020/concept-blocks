@@ -1,0 +1,32 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Scribby's graph guide"
+  description="Build an explainable learning path from your local progress and the Relate graph."
+  activeNav="guide"
+>
+  <main class="site-main">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">A path that explains itself</p>
+        <h1>Scribby's graph guide</h1>
+        <p>Choose a project goal. The local graph connects your next idea to a practice challenge.</p>
+      </div>
+      <img class="heading-art" src="/icons/brain.png" alt="" />
+    </div>
+    <p class="guide-note">Offline graph planner · A2UI-inspired cards · no model or network call</p>
+    <form class="panel guide-form" id="guide-form">
+      <label for="guide-project">What would you like to make?</label>
+      <select id="guide-project" required></select>
+      <button class="button button-primary" type="submit">Build my learning trail</button>
+    </form>
+    <section class="panel challenge-surface" id="guide-surface" aria-live="polite">
+      <p class="muted">Pick a project goal and Scribby will explain the next graph-connected step.</p>
+    </section>
+  </main>
+  <script>
+    import "../scripts/guide-page.js";
+  </script>
+</BaseLayout>

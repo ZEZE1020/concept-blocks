@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from threading import Lock
 from typing import Any
+from uuid import uuid4
 
 import relate
 
@@ -523,6 +524,238 @@ def recommend_next_concepts(kid_id: str) -> list[dict[str, Any]]:
         )
 
 
+def list_learner_profiles() -> list[dict[str, Any]]:
+    """List local learner profiles with a compact progress summary."""
+    _ensure_database()
+    with relate.connect(str(DATABASE_PATH), read_only=True) as connection:
+        learners = _rows(
+            connection,
+            """
+            MATCH (learner:Learner)
+            RETURN learner.kid_id AS kid_id,
+                   coalesce(learner.display_name, learner.kid_id) AS display_name
+            ORDER BY display_name
+            """,
+        )
+        states = _rows(
+            connection,
+            """
+            MATCH (state:LearnerState)
+            RETURN state.kid_id AS kid_id, state.concept_id AS concept_id,
+                   state.status AS status, state.attempts AS attempts
+            """,
+        )
+        attempted = _rows(
+            connection,
+            """
+            MATCH (learner:Learner)-[attempt:ATTEMPTED]->(:Challenge)
+            RETURN learner.kid_id AS kid_id, attempt.count AS attempts
+            """,
+        )
+        completed = _rows(
+            connection,
+            """
+            MATCH (learner:Learner)-[:COMPLETED]->(challenge:Challenge)
+            RETURN learner.kid_id AS kid_id, challenge.id AS challenge_id
+            """,
+        )
+        concept_count = len(_concepts(connection))
+
+    profile_by_id = {profile["kid_id"]: profile for profile in learners}
+    tracked: dict[str, set[str]] = defaultdict(set)
+    for profile in learners:
+        profile.update(
+            {
+                "mastered": 0,
+                "learning": 0,
+                "stuck": 0,
+                "unseen": 0,
+                "attempts": 0,
+                "completed_challenges": 0,
+            }
+        )
+    for state in states:
+        profile = profile_by_id.get(state["kid_id"])
+        if profile is None:
+            continue
+        if state["status"] in {"mastered", "learning", "stuck", "unseen"}:
+            profile[state["status"]] += 1
+        profile["attempts"] += state["attempts"]
+        tracked[state["kid_id"]].add(state["concept_id"])
+    for learner_id, attempts in (
+        (row["kid_id"], row["attempts"]) for row in attempted
+    ):
+        if learner_id in profile_by_id:
+            profile_by_id[learner_id]["attempts"] += attempts
+    for profile in learners:
+        profile["unseen"] += max(0, concept_count - len(tracked[profile["kid_id"]]))
+    for row in completed:
+        profile = profile_by_id.get(row["kid_id"])
+        if profile is not None:
+            profile["completed_challenges"] += 1
+    return learners
+
+
+def create_learner_profile(display_name: str) -> dict[str, str]:
+    """Create a nickname-only learner profile in the local Relate graph."""
+    name = display_name.strip()
+    if not name:
+        raise ValueError("Enter a nickname for this learner.")
+    if len(name) > 32:
+        raise ValueError("Learner nicknames must be 32 characters or fewer.")
+
+    _ensure_database()
+    learner_id = f"kid_{uuid4().hex[:12]}"
+    with DATABASE_WRITE_LOCK:
+        with relate.connect(str(DATABASE_PATH)) as connection:
+            rows = _rows(
+                connection,
+                """
+                CREATE (learner:Learner {kid_id: $kid_id, display_name: $display_name})
+                RETURN learner.kid_id AS kid_id, learner.display_name AS display_name
+                """,
+                {"kid_id": learner_id, "display_name": name},
+            )
+    return rows[0]
+
+
+def delete_learner_profile(kid_id: str) -> None:
+    """Remove a learner and progress from the graph after guardian deletion."""
+    _ensure_database()
+    with DATABASE_WRITE_LOCK:
+        with relate.connect(str(DATABASE_PATH)) as connection:
+            connection.execute(
+                """
+                MATCH (state:LearnerState {kid_id: $kid_id})-[r:TRACKS]->(:Concept)
+                DELETE r
+                """,
+                {"kid_id": kid_id},
+            )
+            connection.execute(
+                "MATCH (state:LearnerState {kid_id: $kid_id}) DELETE state",
+                {"kid_id": kid_id},
+            )
+            connection.execute(
+                "MATCH (learner:Learner {kid_id: $kid_id})-[r]-() DELETE r",
+                {"kid_id": kid_id},
+            )
+            connection.execute(
+                "MATCH (learner:Learner {kid_id: $kid_id}) DELETE learner",
+                {"kid_id": kid_id},
+            )
+
+
+def get_learner_insights(kid_id: str) -> dict[str, Any]:
+    """Build family and educator insights from one learner's local graph state."""
+    profiles = {profile["kid_id"]: profile for profile in list_learner_profiles()}
+    profile = profiles.get(kid_id)
+    if profile is None:
+        raise ValueError(f"Unknown learner id: {kid_id}")
+
+    _ensure_database()
+    with relate.connect(str(DATABASE_PATH), read_only=True) as connection:
+        concepts = _concepts(connection)
+        statuses = _learner_statuses(connection, kid_id)
+        recommendations = _recommendations(
+            concepts, _prerequisite_map(connection), statuses
+        )
+        projects = _rows(
+            connection,
+            """
+            MATCH (project:Project)
+            RETURN project.id AS id, project.title AS title
+            ORDER BY project.title
+            """,
+        )
+
+    status_counts = {"mastered": 0, "learning": 0, "stuck": 0, "unseen": 0}
+    for concept_id in concepts:
+        status = statuses.get(concept_id, {}).get("status", "unseen")
+        if status in status_counts:
+            status_counts[status] += 1
+    return {
+        "learner": profile,
+        "status_counts": status_counts,
+        "stuck_concepts": [
+            _with_progress(concept, statuses)
+            for concept in concepts.values()
+            if statuses.get(concept["id"], {}).get("status") == "stuck"
+        ],
+        "recommendations": recommendations,
+        "projects": [
+            {
+                "project": project,
+                "readiness": get_project_readiness(kid_id, project["id"]),
+            }
+            for project in projects
+        ],
+        "challenges": list_challenges(kid_id),
+    }
+
+
+def get_learning_guide(kid_id: str, project_id: str) -> dict[str, Any]:
+    """Compose a deterministic, graph-backed learning path as UI components."""
+    if not any(
+        profile["kid_id"] == kid_id for profile in list_learner_profiles()
+    ):
+        raise ValueError(f"Unknown learner id: {kid_id}")
+
+    readiness = get_project_readiness(kid_id, project_id)
+    concept = readiness["unlocked_next"][0] if readiness["unlocked_next"] else None
+    challenge = None
+    if concept is not None:
+        _ensure_database()
+        with relate.connect(str(DATABASE_PATH), read_only=True) as connection:
+            challenges = _rows(
+                connection,
+                """
+                MATCH (project:Project {id: $project_id})-[:USES_CONCEPT]->
+                      (concept:Concept {id: $concept_id})
+                      <-[:NEEDS_CONCEPT]-(challenge:Challenge)
+                RETURN challenge.id AS id, challenge.title AS title,
+                       challenge.difficulty AS difficulty
+                ORDER BY challenge.title
+                """,
+                {"project_id": project_id, "concept_id": concept["id"]},
+            )
+        challenge = challenges[0] if challenges else None
+
+    if readiness["ready"]:
+        prompt = f"You have the concept trail to start {readiness['project']['title']}."
+    elif concept:
+        prompt = f"Practice {concept['name']} next; its prerequisite ideas are ready."
+    else:
+        prompt = "Choose one of the missing ideas and revisit its prerequisite trail."
+
+    guide_path = {
+        "project": readiness["project"],
+        "concept": concept,
+        "challenge": challenge,
+        "ready": readiness["ready"],
+        "mastered_prerequisites": [
+            item for item in readiness["required"] if item["status"] == "mastered"
+        ],
+    }
+    return {
+        "version": "conceptblocks.ui.v1",
+        "surface": "learning-guide",
+        "learner_id": kid_id,
+        "components": [
+            {
+                "type": "Hero",
+                "props": {
+                    "icon": "brain",
+                    "title": "Scribby's graph guide",
+                    "subtitle": "A local learning path, no model call",
+                    "story": "I compared saved progress with the concept links in this project.",
+                },
+            },
+            {"type": "Prompt", "props": {"text": prompt}},
+            {"type": "GuidePath", "props": guide_path},
+        ],
+    }
+
+
 def match_mistake_scenario(scenario: str) -> dict[str, Any]:
     """Match offline free-text descriptions to the closest seeded bug pattern."""
     tokens = set(re.findall(r"[a-z0-9]+", scenario.casefold()))
@@ -555,10 +788,10 @@ def match_mistake_scenario(scenario: str) -> dict[str, Any]:
 
 
 def export_graph_snapshot() -> dict[str, list[dict[str, Any]]]:
-    """Export all graph nodes and edges as JSON-ready dictionaries."""
+    """Export shared learning content without account-specific progress data."""
     _ensure_database()
     with relate.connect(str(DATABASE_PATH), read_only=True) as connection:
-        nodes = _rows(
+        all_nodes = _rows(
             connection,
             """
             MATCH (n)
@@ -566,7 +799,7 @@ def export_graph_snapshot() -> dict[str, list[dict[str, Any]]]:
                    properties(n) AS properties
             """,
         )
-        edges = _rows(
+        all_edges = _rows(
             connection,
             """
             MATCH (source)-[r]->(target)
@@ -574,4 +807,12 @@ def export_graph_snapshot() -> dict[str, list[dict[str, Any]]]:
                    type(r) AS type, properties(r) AS properties
             """,
         )
+    private_labels = {"Learner", "LearnerState"}
+    nodes = [node for node in all_nodes if not private_labels.intersection(node["labels"])]
+    visible_ids = {node["element_id"] for node in nodes}
+    edges = [
+        edge
+        for edge in all_edges
+        if edge["source"] in visible_ids and edge["target"] in visible_ids
+    ]
     return {"nodes": nodes, "edges": edges}

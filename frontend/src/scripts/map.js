@@ -1,26 +1,35 @@
-import {api, escapeHtml, icon, showError} from "./api.js";
+import {api, escapeHtml, getActiveLearnerId, icon, showError} from "./api.js";
 import {iconForConcept, iconForProject} from "./icons.js";
 
 const layers = {
   learning: new Set(["PREREQUISITE_OF"]),
-  projects: new Set(["USES_CONCEPT"]),
+  projects: new Set(["USES_CONCEPT", "NEEDS_CONCEPT"]),
   bugs: new Set(["STEMS_FROM", "UNLOCKS_CONCEPT"]),
-  all: new Set(["PREREQUISITE_OF", "USES_CONCEPT", "STEMS_FROM", "UNLOCKS_CONCEPT"])
+  all: new Set(["PREREQUISITE_OF", "USES_CONCEPT", "NEEDS_CONCEPT", "STEMS_FROM", "UNLOCKS_CONCEPT"])
 };
-const colors = {Concept: "#dff5f1", Project: "#fff2bd", Mistake: "#ffe5df"};
+const colors = {
+  Concept: "#dff5f1",
+  Project: "#fff2bd",
+  Challenge: "#fff2bd",
+  Mistake: "#ffe5df"
+};
 const labels = {
   PREREQUISITE_OF: "learn first",
   USES_CONCEPT: "used in",
+  NEEDS_CONCEPT: "practiced by",
   STEMS_FROM: "idea behind",
   UNLOCKS_CONCEPT: "can unlock"
 };
 let snapshot;
 let selectedId;
 let activeLayer = "learning";
+const view = {x: 0, y: 0, scale: 1};
+let drag;
 
 function nodeIcon(node) {
   if (node.labels.includes("Concept")) return iconForConcept(node.properties.id);
   if (node.labels.includes("Project")) return iconForProject(node.properties.id);
+  if (node.labels.includes("Challenge")) return "trophy";
   return "bug";
 }
 
@@ -29,9 +38,10 @@ function nodeTitle(node) {
 }
 
 function position(node, index) {
-  if (node.labels.includes("Project")) return {x: 190 + index * 400, y: 112};
+  if (node.labels.includes("Project")) return {x: 200 + index * 400, y: 100};
+  if (node.labels.includes("Challenge")) return {x: 200 + index * 400, y: 710};
   if (node.labels.includes("Concept")) return {x: 150 + (index % 4) * 300, y: index < 4 ? 315 : 510};
-  return {x: 120 + index * 240, y: 690};
+  return {x: 120 + index * 240, y: 900};
 }
 
 function pathBetween(from, to) {
@@ -61,6 +71,10 @@ export async function initMap(graph) {
     });
   });
   document.querySelector("#map-search").addEventListener("input", draw);
+  document.querySelector("#map-zoom-in").addEventListener("click", () => zoomAtCenter(1.2));
+  document.querySelector("#map-zoom-out").addEventListener("click", () => zoomAtCenter(1 / 1.2));
+  document.querySelector("#map-zoom-reset").addEventListener("click", resetView);
+  initMapGestures();
   draw();
 }
 
@@ -71,20 +85,22 @@ export function selectConceptById(conceptId) {
 function draw() {
   const svg = document.querySelector("#graph");
   const nodes = snapshot.nodes.filter((node) =>
-    ["Concept", "Project", "Mistake"].includes(node.labels[0]));
+    ["Concept", "Project", "Challenge", "Mistake"].includes(node.labels[0]));
   const ordered = [...nodes].sort((a, b) => {
-    const rank = {Project: 0, Concept: 1, Mistake: 2};
+    const rank = {Project: 0, Concept: 1, Challenge: 2, Mistake: 3};
     return rank[a.labels[0]] - rank[b.labels[0]] || nodeTitle(a).localeCompare(nodeTitle(b));
   });
-  const counters = {Project: 0, Concept: 0, Mistake: 0};
+  const counters = {Project: 0, Concept: 0, Challenge: 0, Mistake: 0};
   const positions = new Map();
   const statusByConcept = new Map();
-  const learnerStates = new Map(snapshot.nodes.filter((node) => node.labels.includes("LearnerState"))
+  const kidId = getActiveLearnerId();
+  const learnerStates = new Map(snapshot.nodes.filter((node) =>
+    node.labels.includes("LearnerState") && node.properties.kid_id === kidId)
     .map((node) => [node.properties.concept_id, node.properties.status]));
   snapshot.edges.filter((edge) => edge.type === "TRACKS").forEach((edge) => {
     const state = snapshot.nodes.find((node) => node.element_id === edge.source);
     const concept = snapshot.nodes.find((node) => node.element_id === edge.target);
-    if (state?.properties.kid_id === "kid_1" && concept) {
+    if (state?.properties.kid_id === kidId && concept) {
       statusByConcept.set(concept.properties.id, state.properties.status);
     }
   });
@@ -124,7 +140,8 @@ function draw() {
     </g>`;
   }).join("");
 
-  svg.innerHTML = `<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#087c79"></path></marker></defs>${edgeMarkup}${nodeMarkup}`;
+  svg.innerHTML = `<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#087c79"></path></marker></defs><g id="map-viewport">${edgeMarkup}${nodeMarkup}</g>`;
+  applyView();
   svg.querySelectorAll(".graph-node").forEach((element) => {
     const activate = () => selectNode(element.dataset.nodeId);
     element.addEventListener("click", activate);
@@ -132,6 +149,73 @@ function draw() {
       if (event.key === "Enter" || event.key === " ") { event.preventDefault(); activate(); }
     });
   });
+}
+
+function svgPoint(event) {
+  const svg = document.querySelector("#graph");
+  const point = svg.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  return point.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function updateZoom(factor, point) {
+  const nextScale = Math.min(2.4, Math.max(.65, view.scale * factor));
+  const ratio = nextScale / view.scale;
+  view.x = point.x - (point.x - view.x) * ratio;
+  view.y = point.y - (point.y - view.y) * ratio;
+  view.scale = nextScale;
+  applyView();
+}
+
+function zoomAtCenter(factor) {
+  updateZoom(factor, {x: 600, y: 400});
+}
+
+function resetView() {
+  view.x = 0;
+  view.y = 0;
+  view.scale = 1;
+  applyView();
+}
+
+function applyView() {
+  document.querySelector("#map-viewport")?.setAttribute(
+    "transform",
+    `translate(${view.x} ${view.y}) scale(${view.scale})`
+  );
+  const zoomValue = document.querySelector("#map-zoom-value");
+  if (zoomValue) zoomValue.textContent = `${Math.round(view.scale * 100)}%`;
+}
+
+function initMapGestures() {
+  const svg = document.querySelector("#graph");
+  const frame = document.querySelector(".map-frame");
+  frame.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    updateZoom(event.deltaY < 0 ? 1.12 : 1 / 1.12, svgPoint(event));
+  }, {passive: false});
+  svg.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || event.target.closest(".graph-node")) return;
+    const point = svgPoint(event);
+    drag = {pointerId: event.pointerId, point, x: view.x, y: view.y};
+    svg.setPointerCapture(event.pointerId);
+    svg.classList.add("is-panning");
+  });
+  svg.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const point = svgPoint(event);
+    view.x = drag.x + point.x - drag.point.x;
+    view.y = drag.y + point.y - drag.point.y;
+    applyView();
+  });
+  const finishPan = (event) => {
+    if (drag?.pointerId !== event.pointerId) return;
+    drag = null;
+    svg.classList.remove("is-panning");
+  };
+  svg.addEventListener("pointerup", finishPan);
+  svg.addEventListener("pointercancel", finishPan);
 }
 
 async function selectNode(id) {
@@ -143,13 +227,16 @@ async function selectNode(id) {
     const target = document.querySelector("#concept-detail");
     target.innerHTML = '<p class="loading-note">Following the idea trail…</p>';
     try {
-      const data = await api(`/api/concept?concept_id=${encodeURIComponent(id)}`);
+      const kidId = encodeURIComponent(getActiveLearnerId());
+      const data = await api(`/api/concept?concept_id=${encodeURIComponent(id)}&kid_id=${kidId}`);
       renderConcept(data);
     } catch (error) { showError(target, error); }
   } else if (node.labels.includes("Project")) {
     window.location.href = `/projects/?project=${encodeURIComponent(id)}`;
-  } else {
+  } else if (node.labels.includes("Mistake")) {
     window.location.href = `/bug-lab/?mistake=${encodeURIComponent(id)}`;
+  } else {
+    window.location.href = `/challenges/?challenge=${encodeURIComponent(id)}`;
   }
 }
 
@@ -162,6 +249,7 @@ function chips(items, key = "name") {
 function renderConcept({concept, prerequisites, next_concepts, projects, mistakes}) {
   const target = document.querySelector("#concept-detail");
   const mastered = concept.status === "mastered";
+  const demoMode = document.documentElement.dataset.demoMode === "true";
   target.innerHTML = `${icon("brain", "detail-illustration")}<p class="eyebrow">${escapeHtml(concept.age_band)} · ${escapeHtml(concept.status)}</p>
     <h2>${escapeHtml(concept.name)}</h2><p>${escapeHtml(concept.summary)}</p>
     <div class="hint-card">💡 ${escapeHtml(concept.kid_analogy)}</div>
@@ -170,18 +258,20 @@ function renderConcept({concept, prerequisites, next_concepts, projects, mistake
     <h3 class="detail-label">Used in projects</h3>${chips(projects, "title")}
     <h3 class="detail-label">Bug clues</h3>${chips(mistakes, "pattern")}
     <p><a class="text-action" href="/lessons/${escapeHtml(concept.id)}/">Open the mini lesson →</a></p>
-    <div class="detail-actions"><button class="button button-primary" data-progress="learning" data-concept="${escapeHtml(concept.id)}">Practice</button>
-    <button class="button button-gold" data-progress="mastered" data-concept="${escapeHtml(concept.id)}"${mastered ? " disabled" : ""}>${mastered ? "Mastered" : "I got it!"}</button>
-    <button class="text-action" data-progress="stuck" data-concept="${escapeHtml(concept.id)}">I'm stuck</button></div>`;
+    ${demoMode ? '<p class="demo-readonly-note">You’re exploring the read-only demo. <a href="/account/">Sign in</a> to save learner progress.</p>' : ""}
+    <div class="detail-actions"><button class="button button-primary" data-progress="learning" data-concept="${escapeHtml(concept.id)}"${demoMode ? " disabled" : ""}>Practice</button>
+    <button class="button button-gold" data-progress="mastered" data-concept="${escapeHtml(concept.id)}"${mastered || demoMode ? " disabled" : ""}>${mastered ? "Mastered" : "I got it!"}</button>
+    <button class="text-action" data-progress="stuck" data-concept="${escapeHtml(concept.id)}"${demoMode ? " disabled" : ""}>I'm stuck</button></div>`;
   target.querySelectorAll("[data-progress]").forEach((button) => button.addEventListener("click", async () => {
     try {
       await api("/api/progress", {
         method: "PUT",
-        body: JSON.stringify({kid_id: "kid_1", concept_id: button.dataset.concept, status: button.dataset.progress})
+        body: JSON.stringify({kid_id: getActiveLearnerId(), concept_id: button.dataset.concept, status: button.dataset.progress})
       });
       snapshot = await api("/api/snapshot");
       draw();
-      const updated = await api(`/api/concept?concept_id=${encodeURIComponent(button.dataset.concept)}`);
+      const kidId = encodeURIComponent(getActiveLearnerId());
+      const updated = await api(`/api/concept?concept_id=${encodeURIComponent(button.dataset.concept)}&kid_id=${kidId}`);
       renderConcept(updated);
       window.dispatchEvent(new CustomEvent("conceptblocks:refresh"));
     } catch (error) { showError(target, error); }

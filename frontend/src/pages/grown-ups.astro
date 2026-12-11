@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Learning insights for grown-ups"
+  description="Account-based learner progress and consent-based class insights for families and educators."
+  activeNav="grown-ups"
+>
+  <main class="site-main">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Support the learning journey</p>
+        <h1>For grown-ups</h1>
+        <p>Explore a learner's progress, connected concept trails, and class learning insights.</p>
+      </div>
+      <img class="heading-art" src="/icons/brain.png" alt="" />
+    </div>
+    <p class="local-prototype-note">
+      Educators only see learners whose guardian explicitly enrolled them in a class. Guardians can revoke access at any time from Account.
+    </p>
+
+    <div class="role-tabs" role="tablist" aria-label="Learning insight perspective">
+      <button class="role-tab" type="button" role="tab" aria-selected="true" aria-controls="parent-panel" data-role="parent">Family</button>
+      <button class="role-tab" type="button" role="tab" aria-selected="false" aria-controls="teacher-panel" data-role="teacher">Educator</button>
+      <button class="role-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel" data-role="admin">Graph operator</button>
+    </div>
+
+    <section class="panel grown-up-panel" id="parent-panel" role="tabpanel" data-role-panel="parent">
+      <h2>A supportive progress snapshot</h2>
+      <div id="parent-summary"><p class="loading-note">Reading local learning progress…</p></div>
+      <h3 class="detail-label">Ideas that may need a little support</h3>
+      <div id="parent-stuck"></div>
+      <h3 class="detail-label">Project trails</h3>
+      <div id="parent-projects"></div>
+    </section>
+
+    <section class="panel grown-up-panel" id="teacher-panel" role="tabpanel" data-role-panel="teacher" hidden>
+      <h2>Educator view · enrolled learners</h2>
+      <p>Only guardian-approved class enrollments are included.</p>
+      <div id="teacher-learners"><p class="loading-note">Loading local profiles…</p></div>
+    </section>
+
+    <section class="panel grown-up-panel" id="admin-panel" role="tabpanel" data-role-panel="admin" hidden>
+      <h2>Learning graph overview</h2>
+      <p>Inspect shared learning concepts without exposing learner identities.</p>
+      <div id="admin-graph"><p class="loading-note">Counting graph connections…</p></div>
+    </section>
+  </main>
+  <script>
+    import "../scripts/grown-ups.js";
+  </script>
+</BaseLayout>

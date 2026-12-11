@@ -4,8 +4,12 @@ version = "0.1.0"
 description = "An offline-first programming concept tutor for kids"
 requires-python = ">=3.10"
 dependencies = [
+    "alembic>=1.15",
     "fastapi>=0.162.5",
+    "pwdlib[argon2]>=0.2",
+    "pymysql>=1.1",
     "relate-db",
+    "sqlalchemy>=2.0",
     "uvicorn[standard]>=0.54.0",
 ]
 

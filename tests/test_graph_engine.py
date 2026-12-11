@@ -86,6 +86,38 @@ class GraphEngineTests(unittest.TestCase):
             result["connected_challenges"],
         )
 
+    def test_graph_guide_proposes_a_related_practice_challenge(self) -> None:
+        guide = graph_engine.get_learning_guide("kid_1", "pet-mood-meter")
+
+        self.assertEqual(guide["version"], "conceptblocks.ui.v1")
+        path = guide["components"][2]["props"]
+        self.assertEqual(path["concept"]["id"], "booleans")
+        self.assertEqual(path["challenge"]["id"], "pet-mood-decision")
+        self.assertNotIn("answer_id", str(guide))
+
+    def test_local_learner_profile_and_insights_persist_in_relate(self) -> None:
+        learner = graph_engine.create_learner_profile("  Wren  ")
+
+        self.assertEqual(learner["display_name"], "Wren")
+        profile = next(
+            item
+            for item in graph_engine.list_learner_profiles()
+            if item["kid_id"] == learner["kid_id"]
+        )
+        self.assertEqual(profile["unseen"], 8)
+
+        graph_engine.update_concept_progress(
+            learner["kid_id"], "variables", "mastered"
+        )
+        insights = graph_engine.get_learner_insights(learner["kid_id"])
+        self.assertEqual(insights["status_counts"]["mastered"], 1)
+        self.assertEqual(insights["status_counts"]["unseen"], 7)
+        self.assertEqual(insights["learner"]["display_name"], "Wren")
+
+    def test_local_learner_profile_rejects_empty_nicknames(self) -> None:
+        with self.assertRaisesRegex(ValueError, "nickname"):
+            graph_engine.create_learner_profile("   ")
+
     def test_answer_must_be_one_of_the_challenge_choices(self) -> None:
         with self.assertRaisesRegex(ValueError, "answer cards"):
             graph_engine.submit_challenge_answer(

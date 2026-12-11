@@ -1,0 +1,22 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "ConceptBlocks: Backend API and UI",
+			"type": "shell",
+			"command": "uv",
+			"args": [
+				"run",
+				"python",
+				"app.py",
+				"--host",
+				"127.0.0.1",
+				"--port",
+				"8000"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

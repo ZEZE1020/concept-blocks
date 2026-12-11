@@ -3,73 +3,66 @@
 import argparse
 import json
 from pathlib import Path
-from typing import Annotated
 
 import relate
 import uvicorn
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
+from conceptblocks.api import accounts, auth, learning
+from conceptblocks.api.dependencies import verify_csrf
+from conceptblocks.config import get_settings
+from conceptblocks.database import engine
 from graph_engine import (
     DATABASE_PATH,
     diagnose_mistake,
-    explore_concept,
     export_graph_snapshot,
-    get_challenge_ui,
     get_project_readiness,
-    list_challenges,
-    match_mistake_scenario,
     recommend_next_concepts,
-    submit_challenge_answer,
-    update_concept_progress,
 )
 
 
 ROOT = Path(__file__).resolve().parent
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 
-app = FastAPI(title="ConceptBlocks", version="0.1.0")
+app = FastAPI(title="ConceptBlocks", version="0.1.0", docs_url=None)
+settings = get_settings()
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
+app.include_router(auth.router)
+app.include_router(accounts.router)
+app.include_router(learning.router)
 
 
-class ScenarioRequest(BaseModel):
-    scenario: str = Field(min_length=1, max_length=2_000)
+@app.get("/healthz", include_in_schema=False)
+def healthcheck() -> dict[str, str]:
+    return {"status": "ok"}
 
 
-class ChallengeAnswerRequest(BaseModel):
-    kid_id: str = Field(
-        default="kid_1",
-        min_length=1,
-        max_length=64,
-        pattern=r"^[A-Za-z0-9_-]+$",
+@app.get("/readyz", include_in_schema=False)
+def readiness_check() -> JSONResponse:
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        if not DATABASE_PATH.is_file():
+            return JSONResponse({"status": "not_ready"}, status_code=503)
+    except SQLAlchemyError:
+        return JSONResponse({"status": "not_ready"}, status_code=503)
+    return JSONResponse({"status": "ready"})
+
+
+@app.get("/docs", include_in_schema=False, response_class=HTMLResponse)
+def swagger_docs() -> HTMLResponse:
+    return get_swagger_ui_html(
+        openapi_url=app.openapi_url or "/openapi.json",
+        title=f"{app.title} - Swagger UI",
+        swagger_favicon_url="/icons/scribby.png",
     )
-    challenge_id: str = Field(
-        min_length=1,
-        max_length=80,
-        pattern=r"^[A-Za-z0-9_-]+$",
-    )
-    answer_id: str = Field(
-        min_length=1,
-        max_length=80,
-        pattern=r"^[A-Za-z0-9_-]+$",
-    )
-
-
-class ProgressRequest(BaseModel):
-    kid_id: str = Field(
-        default="kid_1",
-        min_length=1,
-        max_length=64,
-        pattern=r"^[A-Za-z0-9_-]+$",
-    )
-    concept_id: str = Field(
-        min_length=1,
-        max_length=80,
-        pattern=r"^[A-Za-z0-9_-]+$",
-    )
-    status: str = Field(min_length=1, max_length=16)
 
 
 @app.middleware("http")
@@ -80,18 +73,48 @@ async def add_security_headers(request: Request, call_next):
             {"error": "Request body is too large."},
             status_code=413,
         )
+    elif request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        try:
+            verify_csrf(request)
+        except HTTPException as error:
+            response = JSONResponse({"error": error.detail}, status_code=error.status_code)
+        else:
+            response = await call_next(request)
     else:
         response = await call_next(request)
 
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; "
-        "connect-src 'self'; object-src 'none'; base-uri 'none'; "
-        "frame-ancestors 'none'; form-action 'self'"
-    )
+    if request.url.path == "/docs":
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data:; "
+            "style-src 'self' https://cdn.jsdelivr.net; "
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "connect-src 'self'; object-src 'none'; base-uri 'none'; "
+            "frame-ancestors 'none'; form-action 'self'"
+        )
+    else:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; "
+            "connect-src 'self'; object-src 'none'; base-uri 'none'; "
+            "frame-ancestors 'none'; form-action 'self'"
+        )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    if settings.production:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
+
+
+@app.exception_handler(HTTPException)
+async def handle_http_error(_request: Request, error: HTTPException):
+    return JSONResponse(
+        {"error": error.detail},
+        status_code=error.status_code,
+        headers=error.headers,
+    )
 
 
 @app.exception_handler(ValueError)
@@ -112,83 +135,18 @@ async def handle_relate_error(_request: Request, error: relate.Error):
 @app.exception_handler(RequestValidationError)
 async def handle_invalid_request(_request: Request, error: RequestValidationError):
     return JSONResponse(
-        {"error": "The request was not valid.", "details": error.errors()},
+        {
+            "error": "The request was not valid.",
+            "details": [
+                {
+                    "location": item["loc"],
+                    "message": item["msg"],
+                    "type": item["type"],
+                }
+                for item in error.errors()
+            ],
+        },
         status_code=422,
-    )
-
-
-@app.get("/api/snapshot")
-def snapshot():
-    return export_graph_snapshot()
-
-
-@app.get("/api/challenges")
-def challenges(
-    kid_id: Annotated[
-        str, Query(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
-    ] = "kid_1",
-):
-    return {"challenges": list_challenges(kid_id)}
-
-
-@app.get("/api/challenge")
-def challenge(
-    challenge_id: Annotated[str, Query(min_length=1, max_length=80)],
-    kid_id: Annotated[str, Query(min_length=1, max_length=64)] = "kid_1",
-):
-    return get_challenge_ui(challenge_id, kid_id)
-
-
-@app.get("/api/concept")
-def concept(
-    concept_id: Annotated[str, Query(min_length=1, max_length=80)],
-    kid_id: Annotated[str, Query(min_length=1, max_length=64)] = "kid_1",
-):
-    return explore_concept(concept_id, kid_id)
-
-
-@app.get("/api/readiness")
-def readiness(
-    kid_id: Annotated[str, Query(min_length=1, max_length=64)],
-    project_id: Annotated[str, Query(min_length=1, max_length=80)],
-):
-    return get_project_readiness(kid_id, project_id)
-
-
-@app.get("/api/recommendations")
-def recommendations(
-    kid_id: Annotated[str, Query(min_length=1, max_length=64)] = "kid_1",
-):
-    return {"recommendations": recommend_next_concepts(kid_id)}
-
-
-@app.get("/api/diagnose")
-def diagnose(
-    mistake_id: Annotated[str, Query(min_length=1, max_length=80)],
-):
-    return diagnose_mistake(mistake_id)
-
-
-@app.post("/api/diagnose")
-def diagnose_scenario(request: ScenarioRequest):
-    return match_mistake_scenario(request.scenario)
-
-
-@app.post("/api/challenge-answer")
-def answer_challenge(request: ChallengeAnswerRequest):
-    return submit_challenge_answer(
-        request.kid_id,
-        request.challenge_id,
-        request.answer_id,
-    )
-
-
-@app.put("/api/progress")
-def update_progress(request: ProgressRequest):
-    return update_concept_progress(
-        request.kid_id,
-        request.concept_id,
-        request.status,
     )
 
 

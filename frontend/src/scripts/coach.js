@@ -1,11 +1,12 @@
-import {api, showError} from "./api.js";
+import {api, getActiveLearnerId, showError} from "./api.js";
 import {iconForConcept} from "./icons.js";
 import {renderSurface} from "./ui-renderer.js";
 
 export async function loadCoach() {
   const target = document.querySelector("#coach-surface");
   try {
-    const {recommendations} = await api("/api/recommendations");
+    const kidId = encodeURIComponent(getActiveLearnerId());
+    const {recommendations} = await api(`/api/recommendations?kid_id=${kidId}`);
     const components = recommendations.length
       ? recommendations.slice(0, 2).flatMap((concept) => [
         {

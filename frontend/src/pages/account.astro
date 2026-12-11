@@ -1,0 +1,112 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Adult account"
+  description="Sign in or create a guardian or educator account for ConceptBlocks."
+  activeNav="account"
+>
+  <main class="site-main account-main">
+    <div class="account-layout">
+      <section class="account-showcase">
+        <a class="account-brand" href="/" aria-label="ConceptBlocks home">
+          <img src="/icons/scribby.png" alt="" width="58" height="58" />
+          <span>Concept<span>Blocks</span></span>
+        </a>
+        <p class="eyebrow">Curiosity has a place to grow</p>
+        <h1>Small steps.<br />Bright ideas.</h1>
+        <p class="account-showcase-copy">Support a young learner with friendly coding challenges, connected concepts, and progress that belongs to your family.</p>
+        <div class="account-benefit">
+          <img src="/icons/map.png" alt="" width="34" height="34" />
+          <span><strong>See how ideas connect</strong><small>Explore the path from a bug clue to a new skill.</small></span>
+        </div>
+        <div class="account-benefit">
+          <img src="/icons/brain.png" alt="" width="34" height="34" />
+          <span><strong>Keep learning in context</strong><small>Pick up with learner profiles and gentle next steps.</small></span>
+        </div>
+        <a class="account-demo-link" href="/">Take a look around first <span aria-hidden="true">→</span></a>
+        <small class="account-demo-caption">Explore the sample app without signing in. Demo progress is read-only.</small>
+      </section>
+
+      <section class="panel account-panel">
+      <p class="eyebrow" id="account-eyebrow">A grown-up space</p>
+      <h2 id="account-title">Welcome back</h2>
+      <p class="muted" id="account-description">Sign in to your family or educator account.</p>
+      <div id="account-message" class="account-message" role="status" aria-live="polite"></div>
+      <div id="invitation-review" class="account-group" hidden></div>
+
+      <form id="login-form" class="account-form">
+        <label>Email
+          <input name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required />
+        </label>
+        <label>Password
+          <input name="password" type="password" minlength="12" maxlength="128" autocomplete="current-password" placeholder="Your password" required />
+        </label>
+        <button class="button button-primary account-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        <div class="account-form-links">
+          <button class="account-link" type="button" data-show="forgot-form">Forgot password?</button>
+          <button class="account-link" type="button" data-show="register-form">Create an adult account</button>
+        </div>
+      </form>
+
+      <form id="register-form" class="account-form" hidden>
+        <label>Your name
+          <input name="display_name" maxlength="80" autocomplete="name" required />
+        </label>
+        <label>Email
+          <input name="email" type="email" maxlength="254" autocomplete="email" required />
+        </label>
+        <label>Account type
+          <select name="role" required>
+            <option value="guardian">Guardian</option>
+            <option value="educator">Educator</option>
+          </select>
+        </label>
+        <label>Password <span class="muted">Use at least 12 characters.</span>
+          <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required />
+        </label>
+        <button class="button button-primary" type="submit">Create account</button>
+        <button class="account-link" type="button" data-show="login-form">Back to sign in</button>
+      </form>
+
+      <form id="forgot-form" class="account-form" hidden>
+        <label>Email
+          <input name="email" type="email" maxlength="254" autocomplete="email" required />
+        </label>
+        <button class="button button-primary" type="submit">Send reset link</button>
+        <button class="account-link" type="button" data-show="login-form">Back to sign in</button>
+      </form>
+
+      <form id="reset-form" class="account-form" hidden>
+        <label>New password <span class="muted">Use at least 12 characters.</span>
+          <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required />
+        </label>
+        <button class="button button-primary" type="submit">Change password</button>
+      </form>
+
+      <form id="learner-form" class="account-form" hidden>
+        <h2>Your learner profiles</h2>
+        <p class="muted">Use a nickname only. Learner profiles do not have email addresses or passwords.</p>
+        <div id="learner-list"></div>
+        <label>Add a learner nickname
+          <input name="display_name" maxlength="32" autocomplete="off" required />
+        </label>
+        <button class="button button-primary" type="submit">Add learner</button>
+      </form>
+
+      <section id="class-form" class="account-form" hidden>
+        <h2>Class access</h2>
+        <div id="class-management"></div>
+      </section>
+
+      <button id="signout-button" class="account-link" type="button" hidden>Sign out</button>
+      <button id="delete-account-button" class="account-link account-danger" type="button" hidden>Delete account</button>
+      <p class="account-security-note"><span aria-hidden="true">●</span> Adult accounts only · learner profiles use nicknames</p>
+      </section>
+    </div>
+  </main>
+  <script>
+    import "../scripts/account.js";
+  </script>
+</BaseLayout>

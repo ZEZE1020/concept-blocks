@@ -24,9 +24,14 @@ const { title, description, activeNav } = Astro.props;
     <meta name="description" content={description} />
     <title>{title} · ConceptBlocks</title>
   </head>
-  <body>
+  <body class={activeNav === "account" ? "account-page" : undefined}>
     <AppHeader activeNav={activeNav} />
     <slot />
     <AppFooter />
+    <script>
+      import "../scripts/auth-gate.js";
+      import "../scripts/learner-picker.js";
+      import "../scripts/menu.js";
+    </script>
   </body>
 </html>
