@@ -1,6 +1,15 @@
 # ConceptBlocks
 Turn beginner coding bugs into explainable, connected learning paths—from the tricky idea to a practice challenge and a project that uses it.
 
+## Judges: start here
+Read these sections for a quick evaluation:
+1. [Run the app](#for-judges-run-the-app) to open the public, read-only sample without creating an account.
+2. [How it uses Relate](#how-it-uses-relate) to review the graph model and a real query behind the bug tracer.
+3. [API and data architecture](#api-and-data-architecture) to see how learner access and guardian consent are handled.
+4. [Tools and AI use](#relate-and-third-party-tools) and [Prior work](#prior-work) for the technology and attribution disclosures.
+
+Suggested walkthrough: trace the `= vs ==` bug to its concept, Pet Mood Meter, and Pet Mood Decision challenge, then check project readiness.
+
 ## Use case
 New programmers often get stuck without knowing which earlier idea they need, or where that idea matters next. ConceptBlocks traces a mistake to its underlying concept, prerequisites, and unlocked ideas, then follows graph relationships to related projects and challenges. Learners can explore the map, check project readiness, practice with short challenges, and keep progress locally.
 
@@ -46,10 +55,7 @@ The public sample is read-only and needs no account. Choose one of these ways to
 **Run the published container** (Docker; no source checkout or build required):
 
 ```bash
-docker run --pull always --name conceptblocks \\
-      --publish 127.0.0.1:8000:8000 \\
-      --volume conceptblocks-data:/app/data \\
-      ghcr.io/zeze1020/concept-blocks:latest
+docker run --pull always --name conceptblocks --publish 127.0.0.1:8000:8000 --volume conceptblocks-data:/app/data ghcr.io/zeze1020/concept-blocks:latest
 ```
 
 Open http://127.0.0.1:8000. The named volume keeps the graph and account database across restarts. Stop the container with `docker stop conceptblocks`; remove it with `docker rm conceptblocks`.
